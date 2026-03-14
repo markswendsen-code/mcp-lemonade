@@ -1,0 +1,27 @@
+{
+  "name": "@striderlabs/mcp-lemonade",
+  "version": "1.0.0",
+  "description": "MCP connector for Lemonade insurance (renters, homeowners, pet, car)",
+  "main": "dist/index.js",
+  "bin": {
+    "mcp-lemonade": "dist/index.js"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node18 --outfile=dist/index.js --external:playwright",
+    "dev": "ts-node src/index.ts",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": ["mcp", "lemonade", "insurance", "modelcontextprotocol"],
+  "author": "Strider Labs",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "playwright": "^1.40.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.19.0",
+    "typescript": "^5.0.0"
+  },
+  "files": ["dist/", "README.md"]
+}
