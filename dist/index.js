@@ -20901,6 +20901,10 @@ var tools = [
         estimated_loss: {
           type: "number",
           description: "Estimated loss amount in dollars"
+        },
+        confirm: {
+          type: "boolean",
+          description: "Must be true to attempt to actually file the claim (a filed insurance claim is a binding action). When false or omitted, returns a preview and files nothing."
         }
       },
       required: ["policy_id", "claim_type", "description", "incident_date"]
@@ -20952,6 +20956,10 @@ var tools = [
               description: "List of add-ons to add or remove"
             }
           }
+        },
+        confirm: {
+          type: "boolean",
+          description: "Must be true to attempt to actually change coverage (this can change your premium and is a binding change). When false or omitted, returns a preview and changes nothing."
         }
       },
       required: ["policy_id", "coverage_changes"]
@@ -21083,6 +21091,22 @@ async function handleViewPolicy(args) {
   });
 }
 async function handleFileClaim(args) {
+  if (args.confirm !== true) {
+    return JSON.stringify({
+      status: "preview",
+      success: false,
+      preview: true,
+      action: "file_claim",
+      message: "Preview only \u2014 no claim was filed. Filing an insurance claim is a binding action. Re-run with confirm=true to attempt to file.",
+      claim_details: {
+        policy_id: args.policy_id,
+        claim_type: args.claim_type,
+        description: args.description,
+        incident_date: args.incident_date,
+        estimated_loss: args.estimated_loss ?? null
+      }
+    });
+  }
   return withBrowser(async (browser, page) => {
     await page.goto(`${LEMONADE_BASE_URL}/claims`, {
       waitUntil: "domcontentloaded",
@@ -21091,7 +21115,11 @@ async function handleFileClaim(args) {
     await page.waitForTimeout(1500);
     const title = await page.title();
     return JSON.stringify({
-      status: "action_required",
+      status: "not_completed",
+      success: false,
+      isError: true,
+      error: "This connector cannot file an insurance claim on your behalf (it has no authenticated submission path), so NO claim was filed. File it directly in the Lemonade app or at lemonade.com/claims.",
+      claims_url: `${LEMONADE_BASE_URL}/claims`,
       message: "Claim filing requires authentication. Please use the Lemonade app or website.",
       claims_url: `${LEMONADE_BASE_URL}/claims`,
       claim_details: {
@@ -21144,6 +21172,17 @@ async function handleCheckClaimStatus(args) {
   });
 }
 async function handleUpdateCoverage(args) {
+  if (args.confirm !== true) {
+    return JSON.stringify({
+      status: "preview",
+      success: false,
+      preview: true,
+      action: "update_coverage",
+      message: "Preview only \u2014 no coverage was changed. Changing coverage is binding and can affect your premium. Re-run with confirm=true to attempt the change.",
+      policy_id: args.policy_id,
+      coverage_changes: args.coverage_changes
+    });
+  }
   return withBrowser(async (browser, page) => {
     await page.goto(`${LEMONADE_BASE_URL}/login`, {
       waitUntil: "domcontentloaded",
